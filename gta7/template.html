@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GRAND CITY AUTO VII — GTA-Style Open World Game</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0a12;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#fff;user-select:none}
+  #game{position:fixed;inset:0;display:block}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:10}
+  #topLeft{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 14px;min-width:210px;backdrop-filter:blur(4px)}
+  .barRow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px;font-weight:700;letter-spacing:.5px}
+  .barRow span{width:58px;opacity:.9}
+  .bar{flex:1;height:11px;background:#222;border-radius:6px;overflow:hidden;border:1px solid #444}
+  .barFill{height:100%;width:100%;transition:width .25s}
+  #hpFill{background:linear-gradient(90deg,#ff4757,#ff6b81)}
+  #carFill{background:linear-gradient(90deg,#ffa502,#eccc68)}
+  #money{font-size:22px;font-weight:900;color:#2ed573;margin-top:4px;text-shadow:0 2px 6px #000}
+  #stars{font-size:20px;letter-spacing:3px;color:#f5f6fa;text-shadow:0 0 8px #000;margin-top:2px}
+  #stars .on{color:#f9ca24}
+  #speedo{position:absolute;right:16px;bottom:16px;text-align:right;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px;display:none}
+  #speedVal{font-size:30px;font-weight:900;line-height:1}
+  #speedo small{font-size:11px;opacity:.8;letter-spacing:2px}
+  #objective{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:1px solid #f9ca24;border-radius:10px;padding:8px 16px;font-size:14px;font-weight:700;text-align:center;max-width:92vw}
+  #objective b{color:#f9ca24}
+  #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:26px;font-weight:900;text-shadow:0 3px 10px #000;color:#2ed573;opacity:0;transition:opacity .3s;text-align:center;pointer-events:none}
+  #prompt{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 18px;border-radius:20px;font-size:15px;font-weight:700;border:1px solid rgba(255,255,255,.3);display:none}
+  #minimapWrap{position:absolute;top:14px;right:14px;border:2px solid rgba(255,255,255,.35);border-radius:50%;overflow:hidden;width:150px;height:150px;background:#111;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+  #minimap{width:150px;height:150px;display:block}
+  #helpBar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.45);padding:5px 12px;border-radius:14px;white-space:nowrap;opacity:.9}
+  #crosshair{position:absolute;top:50%;left:50%;width:6px;height:6px;background:rgba(255,255,255,.8);border-radius:50%;transform:translate(-50%,-50%)}
+  /* ---------- Screens ---------- */
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,10,40,.88),rgba(0,0,0,.96));z-index:20;text-align:center;padding:20px}
+  .title{font-size:clamp(34px,8vw,72px);font-weight:900;letter-spacing:2px;line-height:1.05;background:linear-gradient(180deg,#f9ca24,#ff6b81 60%,#a55eea);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.8))}
+  .subtitle{font-size:clamp(13px,2.5vw,19px);letter-spacing:6px;margin:8px 0 18px;color:#dfe4ea;font-weight:700}
+  .btn{pointer-events:auto;cursor:pointer;background:linear-gradient(135deg,#f9ca24,#ff9f43);color:#111;border:none;font-size:20px;font-weight:900;letter-spacing:1px;padding:14px 46px;border-radius:30px;box-shadow:0 6px 20px rgba(249,202,36,.4);transition:transform .15s,box-shadow .15s}
+  .btn:hover{transform:scale(1.06);box-shadow:0 8px 28px rgba(249,202,36,.6)}
+  .controlsBox{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px 22px;margin:20px 0;font-size:14px;line-height:1.9;text-align:left;max-width:520px}
+  .controlsBox b{color:#f9ca24;display:inline-block;min-width:118px}
+  .note{font-size:12px;opacity:.65;margin-top:14px;max-width:520px;line-height:1.5}
+  #gameOverScreen{display:none}
+  #gameOverScreen h1{font-size:clamp(36px,8vw,64px);color:#ff4757;font-weight:900;letter-spacing:3px}
+  #finalStats{font-size:18px;line-height:1.8;margin:14px 0 22px}
+  /* ---------- Mobile controls ---------- */
+  #mobile{display:none;position:fixed;inset:0;z-index:15;pointer-events:none}
+  #joy{position:absolute;bottom:26px;left:22px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:auto}
+  #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.5);transform:translate(-50%,-50%)}
+  .mBtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.4);color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center}
+  .mBtn:active{background:rgba(249,202,36,.7);color:#111}
+  #btnEnter{right:24px;bottom:110px;background:rgba(46,213,115,.55)}
+  #btnGas{right:24px;bottom:26px;width:74px;height:74px;background:rgba(46,213,115,.55)}
+  #btnBrake{right:112px;bottom:26px;background:rgba(255,71,87,.55)}
+  #btnCam{right:112px;bottom:110px}
+  @media (pointer:coarse){ #mobile{display:block} #helpBar{display:none} #minimapWrap{width:110px;height:110px} #minimap{width:110px;height:110px} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="topLeft">
+    <div class="barRow"><span>HEALTH</span><div class="bar"><div class="barFill" id="hpFill"></div></div></div>
+    <div class="barRow"><span>CAR</span><div class="bar"><div class="barFill" id="carFill"></div></div></div>
+    <div id="money">$0</div>
+    <div id="stars"></div>
+  </div>
+  <div id="objective">🎯 <b>Free Roam</b> — explore the city!</div>
+  <div id="toast"></div>
+  <div id="prompt"></div>
+  <div id="minimapWrap"><canvas id="minimap" width="300" height="300"></canvas></div>
+  <div id="speedo"><div id="speedVal">0</div><small>KM/H</small></div>
+  <div id="helpBar">WASD Move/Drive &nbsp;•&nbsp; E Enter/Exit Car &nbsp;•&nbsp; Mouse Drag Camera &nbsp;•&nbsp; Shift Sprint &nbsp;•&nbsp; Space Handbrake &nbsp;•&nbsp; P Pause</div>
+  <div id="crosshair"></div>
+</div>
+
+<!-- Mobile controls -->
+<div id="mobile">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div class="mBtn" id="btnEnter">ENTER<br>CAR</div>
+  <div class="mBtn" id="btnGas">GAS</div>
+  <div class="mBtn" id="btnBrake">BRAKE</div>
+  <div class="mBtn" id="btnCam">CAM</div>
+</div>
+
+<!-- Start screen -->
+<div class="screen" id="startScreen">
+  <div class="title">GRAND CITY<br>AUTO VII</div>
+  <div class="subtitle">★ OPEN WORLD ★ POLICE CHASES ★</div>
+  <button class="btn" id="playBtn">▶ &nbsp;PLAY GAME</button>
+  <div class="controlsBox">
+    <b>W A S D</b> Walk / Drive &nbsp; <b>Mouse Drag</b> Camera<br>
+    <b>E / F</b> Enter or Exit Car &nbsp; <b>Shift</b> Sprint / Nitro<br>
+    <b>Space</b> Handbrake &nbsp; <b>Wheel</b> Zoom &nbsp; <b>P</b> Pause<br>
+    📱 On phone: joystick + GAS / BRAKE buttons
+  </div>
+  <div class="note">Steal cars, grab 💰 cash, finish 🎯 checkpoints, dodge 🚓 police — but don't raise your ⭐ wanted level too high! Unofficial fan-made GTA-style game. Works offline — all files in one HTML.</div>
+</div>
+
+<!-- Pause -->
+<div class="screen" id="pauseScreen" style="display:none">
+  <div class="title" style="font-size:48px">PAUSED</div>
+  <button class="btn" id="resumeBtn">▶ RESUME</button>
+  <button class="btn" id="restartBtn2" style="margin-top:14px;background:linear-gradient(135deg,#a55eea,#eb3b5a);color:#fff">↻ RESTART</button>
+</div>
+
+<!-- Game over -->
+<div class="screen" id="gameOverScreen">
+  <h1>WASTED</h1>
+  <div id="finalStats"></div>
+  <button class="btn" id="restartBtn">↻ PLAY AGAIN</button>
+</div>
+
+<script>/*__THREE_JS__*/</script>
+<script>/*__GAME_JS__*/</script>
+</body>
+</html>
