@@ -40,6 +40,20 @@
   .controlsBox{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px 22px;margin:20px 0;font-size:14px;line-height:1.9;text-align:left;max-width:520px}
   .controlsBox b{color:#f9ca24;display:inline-block;min-width:118px}
   .note{font-size:12px;opacity:.65;margin-top:14px;max-width:520px;line-height:1.5}
+  #startScreen{overflow-y:auto;justify-content:flex-start;padding:18px 16px}
+  #startScreen .title{font-size:clamp(30px,6vw,52px)}
+  #startScreen .subtitle{margin:6px 0 12px;letter-spacing:3px}
+  .registerBox,.leaderboard{width:min(100%,440px);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px;margin-bottom:12px}
+  .registerBox label{display:block;font-weight:700;margin-bottom:8px}
+  .registerBox input{width:100%;padding:12px;border-radius:9px;border:1px solid #777;background:#111;color:#fff;font-size:16px;user-select:text}
+  .registerBox .btn{font-size:15px;padding:10px 20px;margin-top:9px}
+  #registrationStatus{min-height:20px;font-size:13px;margin-top:7px;color:#ffcb79}
+  .leaderboard h2{font-size:16px;color:#f9ca24;margin-bottom:7px}
+  #leaderboardList{list-style:none;text-align:left;max-height:150px;overflow:auto}
+  #leaderboardList li{display:flex;justify-content:space-between;gap:12px;padding:4px 6px;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+  #leaderboardStatus{font-size:12px;opacity:.75}
+  #playBtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  #startScreen .controlsBox{margin:12px 0;font-size:12px;line-height:1.6}
   #gameOverScreen{display:none}
   #gameOverScreen h1{font-size:clamp(36px,8vw,64px);color:#ff4757;font-weight:900;letter-spacing:3px}
   #finalStats{font-size:18px;line-height:1.8;margin:14px 0 22px}
@@ -89,14 +103,22 @@
 <div class="screen" id="startScreen">
   <div class="title">GRAND CITY<br>AUTO VII</div>
   <div class="subtitle">★ OPEN WORLD ★ POLICE CHASES ★</div>
-  <button class="btn" id="playBtn">▶ &nbsp;PLAY GAME</button>
+  <div class="registerBox">
+    <form id="registerForm"><label for="playerName">REGISTER YOUR PLAYER</label>
+      <input id="playerName" name="name" type="text" minlength="3" maxlength="20" placeholder="Choose a player nickname" autocomplete="nickname" required>
+      <button class="btn" id="registerBtn" type="submit">REGISTER</button>
+    </form>
+    <div id="registrationStatus" role="status" aria-live="polite">Register to play and appear on the winners list.</div>
+  </div>
+  <button class="btn" id="playBtn" disabled>▶ &nbsp;PLAY GAME</button>
+  <div class="leaderboard" style="margin-top:12px"><h2>🏆 WINNERS LIST · HIGHEST CASH</h2><div id="leaderboardStatus">Loading...</div><ol id="leaderboardList"></ol></div>
   <div class="controlsBox">
     <b>W A S D</b> Walk / Drive &nbsp; <b>Mouse Drag</b> Camera<br>
     <b>E / F</b> Enter or Exit Car &nbsp; <b>Shift</b> Sprint / Nitro<br>
     <b>Space</b> Handbrake &nbsp; <b>Wheel</b> Zoom &nbsp; <b>P</b> Pause<br>
     📱 On phone: joystick + GAS / BRAKE buttons
   </div>
-  <div class="note">Steal cars, grab 💰 cash, finish 🎯 checkpoints, dodge 🚓 police — but don't raise your ⭐ wanted level too high! Unofficial fan-made GTA-style game. Works offline — all files in one HTML.</div>
+  <div class="note">Steal cars, grab 💰 cash, finish 🎯 checkpoints, dodge 🚓 police — but don't raise your ⭐ wanted level too high! Unofficial fan-made GTA-style game. Online registration and the winners list require the game server.</div>
 </div>
 
 <!-- Pause -->

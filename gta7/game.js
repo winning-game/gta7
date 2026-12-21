@@ -307,6 +307,15 @@ function spawnTraffic(){
   }
 }
 spawnTraffic();
+// guaranteed starter car right next to the player spawn (33,33)
+{
+  const starter=new Car(35.5,35,0xe74c3c,false,'parked');
+  starter.angle=Math.PI/2; starter.speed=0;
+  cars.push(starter);
+  const starter2=new Car(30.5,35,0x3498db,false,'parked');
+  starter2.angle=Math.PI/2; starter2.speed=0;
+  cars.push(starter2);
+}
 
 // ---------- player character ----------
 function makePerson(shirt,pants,skin){
@@ -406,6 +415,18 @@ for(let i=0;i<8;i++){
   scene.add(m); pickups.push({mesh:m,pos:p,spin:rand(0,6)});
 }
 
+// ---------- toast (defined early: newCheckpoint() uses it) ----------
+const toastEl=document.getElementById('toast');
+let toastTimer=null;
+function showToast(msg,color){
+  if(!toastEl) return;
+  toastEl.textContent=msg;
+  toastEl.style.color=color||'#2ed573';
+  toastEl.style.opacity='1';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.style.opacity='0',2400);
+}
+
 // ---------- checkpoint mission ----------
 const checkpoint={mesh:null,pos:new THREE.Vector3(),time:0,active:false};
 {
@@ -413,7 +434,7 @@ const checkpoint={mesh:null,pos:new THREE.Vector3(),time:0,active:false};
     new THREE.MeshBasicMaterial({color:0xf9ca24,transparent:true,opacity:0.28,side:THREE.DoubleSide,depthWrite:false}));
   cyl.position.y=7; checkpoint.mesh=cyl; scene.add(cyl);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,0.18,8,28),new THREE.MeshBasicMaterial({color:0xf9ca24}));
-  ring.rotation.x=Math.PI/2; ring.position.y=0.2; checkpoint.mesh.add(ring);
+  ring.rotation.x=Math.PI/2; ring.position.y=-6.8; checkpoint.mesh.add(ring);
 }
 function newCheckpoint(){
   checkpoint.pos.copy(randomRoadPoint());
@@ -478,16 +499,6 @@ function updateStars(){
   el.innerHTML=s;
 }
 updateStars();
-
-const toastEl=document.getElementById('toast');
-let toastTimer=null;
-function showToast(msg,color){
-  toastEl.textContent=msg;
-  toastEl.style.color=color||'#2ed573';
-  toastEl.style.opacity='1';
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>toastEl.style.opacity='0',2400);
-}
 
 // ---------- input ----------
 const keys={};
@@ -599,6 +610,51 @@ function damageCar(c,n){
   }
 }
 
+// ---------- online registration and shared high scores ----------
+let registration = null;
+try { registration = JSON.parse(localStorage.getItem('grandCityPlayer') || 'null'); } catch (_) {}
+const registrationStatus = document.getElementById('registrationStatus');
+const registerForm = document.getElementById('registerForm');
+const playButton = document.getElementById('playBtn');
+function applyRegistration(){
+  if(registration && typeof registration.token === 'string' && typeof registration.name === 'string'){
+    registrationStatus.textContent = 'Ready to play as ' + registration.name + ' (saved in this browser).';
+    registerForm.style.display='none'; playButton.disabled=false;
+  } else { registration=null; playButton.disabled=true; registerForm.style.display='block'; }
+}
+async function refreshLeaderboard(){
+  const status=document.getElementById('leaderboardStatus'), list=document.getElementById('leaderboardList');
+  try {
+    const response=await fetch('/api/leaderboard', {cache:'no-store'});
+    if(!response.ok) throw new Error('unavailable');
+    const data=await response.json(); list.replaceChildren();
+    status.textContent=data.players.length ? 'Best cash earned in a single game' : 'No players yet. Be the first to register!';
+    data.players.forEach((p,i)=>{
+      const li=document.createElement('li'), name=document.createElement('span'), score=document.createElement('strong');
+      name.textContent=(i+1)+'. '+p.name; score.textContent='$'+Number(p.score).toLocaleString(); li.append(name,score); list.append(li);
+    });
+  }catch(e){status.textContent='Leaderboard unavailable. Open the game through its online server.';}
+}
+registerForm.addEventListener('submit',async e=>{
+  e.preventDefault(); const button=document.getElementById('registerBtn'); button.disabled=true; registrationStatus.textContent='Registering...';
+  try {
+    const response=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('playerName').value})});
+    const data=await response.json(); if(!response.ok) throw new Error(data.error||'Registration failed.');
+    registration=data;
+    try{localStorage.setItem('grandCityPlayer',JSON.stringify(data));}catch(_){}
+    applyRegistration(); refreshLeaderboard();
+  }catch(err){ registrationStatus.textContent=err.message==='Failed to fetch'?'Server unavailable. Open the online game preview.':err.message; }
+  finally{button.disabled=false;}
+});
+async function saveScore(){
+  if(!registration || !game.started) return;
+  try{
+    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:registration.token,score:player.money})});
+    if(!r.ok) throw new Error('Score not saved');
+  }catch(e){ console.warn('Score could not be saved to the leaderboard.'); }
+}
+applyRegistration(); refreshLeaderboard();
+
 // ---------- UI wiring ----------
 document.getElementById('playBtn').addEventListener('click',()=>{
   initAudio();
@@ -617,6 +673,7 @@ document.getElementById('restartBtn2').addEventListener('click',()=>location.rel
 document.getElementById('restartBtn').addEventListener('click',()=>location.reload());
 function gameOver(){
   game.over=true;
+  saveScore();
   document.getElementById('finalStats').innerHTML=
     `💰 Money earned: <b style="color:#2ed573">$${player.money}</b><br>⭐ Max wanted level reached<br>🎯 Checkpoints completed: ${game.checkpoints||0}`;
   document.getElementById('gameOverScreen').style.display='flex';
@@ -798,7 +855,7 @@ function update(dt){
     p.mesh.rotation.y=p.spin;
     p.mesh.position.y=Math.sin(p.spin*1.4)*0.15;
     if(dist2d(pp.x,pp.z,p.pos.x,p.pos.z)<(player.inCar?3:1.8)){
-      player.money+=250; game.earned+=250;
+      player.money+=250; game.earned+=250; saveScore();
       showToast('💰 +$250 cash!');
       beep(1320,0.12,'square',0.12); setTimeout(()=>beep(1760,0.15,'square',0.1),90);
       p.pos.copy(randomRoadPoint()); p.mesh.position.copy(p.pos);
@@ -809,9 +866,9 @@ function update(dt){
   if(checkpoint.active){
     checkpoint.time-=dt;
     checkpoint.mesh.rotation.y+=dt*1.2;
-    checkpoint.mesh.position.y=Math.sin(game.time*2)*0.4;
+    checkpoint.mesh.position.y=7+Math.sin(game.time*2)*0.4;
     if(dist2d(pp.x,pp.z,checkpoint.pos.x,checkpoint.pos.z)<4){
-      player.money+=500; game.earned+=500; game.checkpoints++;
+      player.money+=500; game.earned+=500; game.checkpoints=(game.checkpoints||0)+1; saveScore();
       showToast('✅ Checkpoint complete! +$500');
       beep(880,0.12,'square',0.12); setTimeout(()=>beep(1174,0.12,'square',0.12),110); setTimeout(()=>beep(1568,0.2,'square',0.12),220);
       newCheckpoint();
